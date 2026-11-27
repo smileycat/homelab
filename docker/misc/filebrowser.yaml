@@ -1,13 +1,13 @@
  services: 
   filebrowser-quantum:
-    image: gtstef/filebrowser:2-stable-slim
-    container_name: filebrowser-quantum
+    image: gtstef/filebrowser:1-stable-slim
+    container_name: filebrowser-quantum1
     user: 1000:1000
     networks:
       - common
     volumes:
       - /mnt/lzr:/data # Do not use a root "/" directory or include the "/var" folder
-      - ${DOCKER_VOL}/filebrowser-quantum:/home/filebrowser/data
+      - ${DOCKER_VOL}/filebrowser-quantum1:/home/filebrowser/data
     ports:
       - 127.0.0.1:6606:80
     restart: unless-stopped

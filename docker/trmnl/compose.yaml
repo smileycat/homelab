@@ -36,7 +36,6 @@ services:
     env_file:
       - ${DOCKER_ENV}/trmnl/.env
     environment:
-      HANAMI_PORT: 2300
       APP_SETUP: true
     ports:
       - 127.0.0.1:2300:2300
