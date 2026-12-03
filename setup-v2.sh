@@ -1,6 +1,5 @@
 #!/bin/bash
-# Run this AFTER the Proxmox Docker VM Script
-# For environment variables like DOCKER_VOL, please see homelab/docker/.env
+
 user=
 timezone=
 cockpit_domain=
@@ -8,23 +7,26 @@ cockpit_domain=
 # 1. System Settings
 echo 'bind '"'"'"\e[A": history-search-backward'"'"'' >>~/.bashrc
 echo 'bind '"'"'"\e[B": history-search-forward'"'"'' >>~/.bashrc
+echo 'alias dcupdate="docker compose -f ~/homelab/docker/au.yaml pull && docker compose -f ~/homelab/docker/au.yaml up -d && docker image prune -f"' >>~/.bashrc
 timedatectl set-timezone $timezone
 echo "SystemMaxUse=100M" | tee -a /etc/systemd/journald.conf
 echo "MaxRetentionSec=30d" | tee -a /etc/systemd/journald.conf
-echo "{
+tee /etc/docker/daemon.json > /dev/null <<'EOF'
+{
   "log-driver": "local",
   "log-opts": {
     "max-size": "1m",
     "max-file": "3"
-  } 
-}" | tee /etc/docker/daemon.json > /dev/null
+  }
+}
+EOF
 systemctl restart systemd-journald
 
-mkdir ~/.ssh ~/.certbot ~/docker-volume ~/docker-env
+mkdir -p ~/.ssh ~/.certbot ~/docker-volume ~/docker-env
 touch ~/.ssh/authorized_keys ~/.certbot/cloudflare.ini
 chmod 600 ~/.ssh/authorized_keys ~/.certbot/cloudflare.ini
 chmod 700 ~/.ssh ~/.certbot
-mkdir /mnt/immich /mnt/lzr /mnt/share /mnt/backups
+mkdir -p /mnt/immich /mnt/lzr /mnt/share /mnt/backups
 
 echo "fs.inotify.max_user_watches=65536" | tee -a /etc/sysctl.conf
 sysctl -p
@@ -42,7 +44,7 @@ echo "deb http://deb.debian.org/debian ${VERSION_CODENAME}-backports main" | tee
 curl -sSL https://repo.45drives.com/setup | bash
 
 apt update
-apt install -t ${VERSION_CODENAME}-backports cockpit
+apt install -t ${VERSION_CODENAME}-backports cockpit -y
 apt install certbot vim git openssh-server cloud-guest-utils python3-certbot-dns-cloudflare -y
 apt install cockpit-file-sharing cockpit-identities cockpit-navigator -y
 
@@ -56,9 +58,11 @@ growpart /dev/sda 1
 resize2fs /dev/sda1
 
 # 6. Quality of life & Cockpit Contig
-echo '''[WebService]
+tee /etc/cockpit/cockpit.conf > /dev/null <<EOF
+[WebService]
 Origins = https://$cockpit_domain wss://$cockpit_domain
-ProtocolHeader = X-Forwarded-Proto''' | tee /etc/cockpit/cockpit.conf > /dev/null
+ProtocolHeader = X-Forwarded-Proto
+EOF
 
 # 7. Download homelab repo
 cd ~
@@ -73,3 +77,10 @@ PubkeyAuthentication yes
 PermitRootLogin yes
 UsePAM no" | tee /etc/ssh/sshd_config.d/00-pubkey-auth.conf > /dev/null
 systemctl enable ssh
+
+# 9. User setup
+adduser $user
+usermod -aG sudo $user
+
+# After setting up samba
+# smbpasswd -a $user

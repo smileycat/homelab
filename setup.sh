@@ -59,6 +59,8 @@ sudo usermod -aG docker $user
 echo 'bind '"'"'"\e[A": history-search-backward'"'"'' >>~/.bashrc
 echo 'bind '"'"'"\e[B": history-search-forward'"'"'' >>~/.bashrc
 
-echo '''[WebService]
+tee /etc/cockpit/cockpit.conf > /dev/null <<EOF
+[WebService]
 Origins = https://$cockpit_domain wss://$cockpit_domain
-ProtocolHeader = X-Forwarded-Proto''' | sudo tee /etc/cockpit/cockpit.conf > /dev/null
+ProtocolHeader = X-Forwarded-Proto
+EOF
