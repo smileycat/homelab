@@ -12,6 +12,10 @@ server {
 
     location / {
         proxy_pass http://immich;
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header   Upgrade    $http_upgrade;
         proxy_set_header   Connection "upgrade";
     }
@@ -156,6 +160,17 @@ server {
 
 server {
     listen 443 ssl;
+    server_name sso.${HOSTNAME};
+    access_log off;
+
+    location / {
+        include /etc/nginx/conf.d/proxy.conf;
+        proxy_pass http://pocketid;
+    }
+}
+
+server {
+    listen 443 ssl;
     server_name pve.${HOSTNAME};
     access_log off;
 
@@ -176,6 +191,19 @@ server {
     location /api/ {
         alias /var/www/idols/;
         # autoindex on; # return directory tree in html
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ha.${HOSTNAME};
+    access_log off;
+
+    proxy_buffering off;
+
+    location / {
+        include /etc/nginx/conf.d/proxy.conf;
+        proxy_pass http://homeassistant;
     }
 }
 

@@ -1,6 +1,8 @@
 #!/bin/bash
 
 user=
+git_user=
+git_email=
 timezone=
 cockpit_domain=
 
@@ -67,6 +69,8 @@ EOF
 # 7. Download homelab repo
 cd ~
 git clone https://github.com/smileycat/homelab.git
+git config --global user.name "$git_user"
+git config --global user.email "$git_email"
 # TODO:
 
 # 8. SSH
